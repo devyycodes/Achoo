@@ -198,15 +198,19 @@
 
     <a href="coupons.pdf" download id="pdf-link" class="pdf-link"><span>A little token for you🫶 Click here to redeem</span></a>
 
-    <script>
+        <script>
         const canvas = document.getElementById('cursor-canvas');
         const ctx = canvas.getContext('2d');
         let particles = [];
         let fireflies = [];
         let isSuccess = false;
 
-        const resize = () => { canvas.width = window.innerWidth; canvas.height = window.innerHeight; };
-        window.addEventListener('resize', resize); resize();
+        const resize = () => { 
+            canvas.width = window.innerWidth; 
+            canvas.height = window.innerHeight; 
+        };
+        window.addEventListener('resize', resize); 
+        resize();
 
         class Dust {
             constructor(x, y) {
@@ -224,16 +228,18 @@
                 this.opacity -= 0.012;
             }
             draw() {
-                ctx.fillStyle = this.color; ctx.globalAlpha = this.opacity;
+                ctx.save();
+                ctx.fillStyle = this.color; ctx.globalAlpha = Math.max(0, this.opacity);
                 ctx.beginPath(); ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2); ctx.fill();
+                ctx.restore();
             }
         }
 
         class Firefly {
             constructor() {
                 this.x = Math.random() * canvas.width;
-                this.y = canvas.height + 10;
-                this.s = Math.random() * 2;
+                this.y = Math.random() * canvas.height;
+                this.s = Math.random() * 2.5 + 0.5;
                 this.ang = Math.random() * Math.PI * 2;
                 this.v = Math.random() * 0.5 + 0.2;
             }
@@ -244,25 +250,40 @@
                 if(this.y < -10) this.y = canvas.height + 10;
             }
             draw() {
-                ctx.globalAlpha = Math.abs(Math.sin(Date.now() * 0.002)) * 0.8;
-                ctx.shadowBlur = 10; ctx.shadowColor = "#d4af37";
+                ctx.save();
+                const glow = Math.abs(Math.sin(Date.now() * 0.001 + this.x)) * 0.8;
+                ctx.globalAlpha = glow;
+                ctx.shadowBlur = 15; 
+                ctx.shadowColor = "#d4af37";
                 ctx.fillStyle = "#d4af37";
-                ctx.beginPath(); ctx.arc(this.x, this.y, this.s, 0, Math.PI * 2); ctx.fill();
-                ctx.shadowBlur = 0;
+                ctx.beginPath(); 
+                ctx.arc(this.x, this.y, this.s, 0, Math.PI * 2); 
+                ctx.fill();
+                ctx.restore();
             }
         }
 
         function animate() {
             ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // Draw Cursor Dust
             particles = particles.filter(p => p.opacity > 0);
             particles.forEach(p => { p.update(); p.draw(); });
-            if(isSuccess) { fireflies.forEach(f => { f.update(); f.draw(); }); }
+            
+            // Draw Fireflies if Success is true
+            if(isSuccess) {
+                if(fireflies.length === 0) {
+                    for(let i=0; i<50; i++) fireflies.push(new Firefly());
+                }
+                fireflies.forEach(f => { f.update(); f.draw(); });
+            }
+            
             requestAnimationFrame(animate);
         }
         animate();
 
         window.addEventListener('mousemove', (e) => { 
-            for(let i=0; i<3; i++) particles.push(new Dust(e.clientX, e.clientY)); 
+            for(let i=0; i<2; i++) particles.push(new Dust(e.clientX, e.clientY)); 
         });
 
         const song = document.getElementById('main-song');
@@ -320,8 +341,7 @@
         noBtn.addEventListener('touchstart', (e) => { e.preventDefault(); teleportNo(); });
 
         yesBtn.addEventListener('click', () => {
-            isSuccess = true;
-            for(let i=0; i<40; i++) fireflies.push(new Firefly());
+            isSuccess = true; // This now triggers the fireflies in the animate loop
             const card = document.getElementById('main-card');
             card.style.opacity = '0';
             card.style.boxShadow = '0 0 50px rgba(167, 188, 149, 0.4)';
@@ -344,5 +364,6 @@
             document.querySelectorAll('.dialogue-box').forEach(b => b.classList.remove('active'));
         });
     </script>
+
 </body>
 </html>
